@@ -3,8 +3,6 @@ kind: PersistentVolumeClaim
 metadata:
   name: jenkins-home
   namespace: jenkins
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   accessModes:
     - ReadWriteOnce

@@ -5,6 +5,8 @@ namespace: jenkins
 
 resources:
   - serviceaccount.yaml
+  - agent-serviceaccount.yaml
+  - rbac.yaml
   - pvc.yaml
   - deployment.yaml
   - service.yaml
