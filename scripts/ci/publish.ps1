@@ -1,6 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $image = "$($env:IMAGE_NAME):$($env:GIT_COMMIT)"
+
 $oldConfig = $env:DOCKER_CONFIG
 $oldHost = $env:DOCKER_HOST
 $oldContext = $env:DOCKER_CONTEXT
@@ -8,8 +9,16 @@ $oldContext = $env:DOCKER_CONTEXT
 $dockerHost = docker context inspect `
     --format '{{.Endpoints.docker.Host}}'
 
-if ($LASTEXITCODE -ne 0) {
+if ($LASTEXITCODE -ne 0 -or -not $dockerHost) {
     throw "Cannot identify Docker endpoint"
+}
+
+if ([string]::IsNullOrWhiteSpace($env:DOCKERHUB_USERNAME)) {
+    throw "Docker Hub username is missing"
+}
+
+if ([string]::IsNullOrWhiteSpace($env:DOCKERHUB_TOKEN)) {
+    throw "Docker Hub token is missing"
 }
 
 $config = Join-Path $env:TEMP (
@@ -21,19 +30,30 @@ New-Item -ItemType Directory -Path $config | Out-Null
 try {
     $env:DOCKER_CONFIG = $config
     $env:DOCKER_HOST = $dockerHost.Trim()
-    Remove-Item Env:DOCKER_CONTEXT -ErrorAction SilentlyContinue
 
-    '{"auths":{"https://index.docker.io/v1/":{}}}' |
+    Remove-Item Env:DOCKER_CONTEXT `
+        -ErrorAction SilentlyContinue
+
+    $pair = $env:DOCKERHUB_USERNAME + ":" +
+        $env:DOCKERHUB_TOKEN
+
+    $encoded = [Convert]::ToBase64String(
+        [Text.Encoding]::UTF8.GetBytes($pair)
+    )
+
+    $authConfig = @{
+        auths = @{
+            "https://index.docker.io/v1/" = @{
+                auth = $encoded
+            }
+        }
+    }
+
+    $authConfig |
+        ConvertTo-Json -Depth 5 |
         Set-Content "$config/config.json" -Encoding ASCII
 
-    $env:DOCKERHUB_TOKEN |
-        docker login `
-            --username $env:DOCKERHUB_USERNAME `
-            --password-stdin
-
-    if ($LASTEXITCODE -ne 0) {
-        throw "Docker Hub authentication failed"
-    }
+    Write-Host "Publishing application image"
 
     docker push $image
 
@@ -44,7 +64,7 @@ try {
     $refs = docker image inspect `
         --format '{{json .RepoDigests}}' $image
 
-    if ($LASTEXITCODE -ne 0) {
+    if ($LASTEXITCODE -ne 0 -or -not $refs) {
         throw "Image inspection failed"
     }
 
@@ -72,8 +92,6 @@ try {
     Write-Host "Published immutable image: $($reference[0])"
 }
 finally {
-    docker logout | Out-Host
-
     $env:DOCKER_CONFIG = $oldConfig
     $env:DOCKER_HOST = $oldHost
     $env:DOCKER_CONTEXT = $oldContext
