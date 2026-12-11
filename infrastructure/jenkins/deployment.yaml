@@ -25,7 +25,7 @@ spec:
 
     spec:
       serviceAccountName: jenkins-controller
-      automountServiceAccountToken: false
+      automountServiceAccountToken: true
 
       nodeSelector:
         kubernetes.io/hostname: vmi3039186
