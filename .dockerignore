@@ -1,0 +1,17 @@
+.git
+.github
+.gitignore
+node_modules
+tests
+coverage
+docs
+screenshots
+README.md
+.env
+.env.*
+*.log
+npm-debug.log*
+Dockerfile
+.dockerignore
+.DS_Store
+Thumbs.db

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ResourceQuota
+
+metadata:
+  name: nodejs-jenkins-app-quota
+
+spec:
+  hard:
+    requests.cpu: 200m
+    limits.cpu: 800m
+
+    requests.memory: 256Mi
+    limits.memory: 512Mi
+
+    requests.ephemeral-storage: 128Mi
+    limits.ephemeral-storage: 512Mi
+
+    pods: "4"
+    services: "2"
