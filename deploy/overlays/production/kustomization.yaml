@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: nodejs-jenkins-app
+
+resources:
+- ../../base
+- resourcequota.yaml
+- networkpolicy.yaml
+
+images:
+  - name: mashhood101/nodejs-jenkins-app
+    newName: mashhood101/nodejs-jenkins-app
+    newTag: PLACEHOLDER
+
+
+patches:
+- patch: |-
+    - op: add
+      path: /spec/template/spec/nodeSelector
+      value:
+        node-role.kubernetes.io/worker: worker1
+  target:
+    kind: Deployment
+    name: nodejs-jenkins-app
