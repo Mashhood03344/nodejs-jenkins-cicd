@@ -39,7 +39,7 @@ test("Homepage returns HTTP 200", async () => {
 
     assert.match(
     body,
-    /Release 2\.0 - GitOps Automated Deployment/
+    /Release 2\.0 - Jenkins Automated Deployment/
     );
 });
 
