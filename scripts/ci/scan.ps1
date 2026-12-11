@@ -16,6 +16,7 @@ try {
         --mount "type=volume,source=jenkins-trivy-cache,target=/root/.cache/" `
         aquasec/trivy:0.69.3 `
         image `
+        --timeout 15m `
         --input /work/image.tar `
         --severity HIGH,CRITICAL `
         --exit-code 1 `
