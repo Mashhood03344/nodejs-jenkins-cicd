@@ -23,13 +23,48 @@ try {
 
     $started = $true
 
-    $binding = docker port $name 3000/tcp
-    if ($LASTEXITCODE -ne 0) {
-        throw "Cannot retrieve published port"
+    $port = $null
+
+    for ($attempt = 1; $attempt -le 15; $attempt++) {
+        $inspection = docker inspect $name
+
+        if ($LASTEXITCODE -ne 0 -or -not $inspection) {
+            throw "Container inspection failed"
+        }
+
+        $container = ($inspection | ConvertFrom-Json)[0]
+
+        if (-not $container.State.Running) {
+            docker logs $name
+
+            throw "Container exited during startup. Exit code: $($container.State.ExitCode)"
+        }
+
+        $bindings = $container.NetworkSettings.Ports.'3000/tcp'
+
+        if ($bindings) {
+            $binding = $bindings |
+                Where-Object { $_.HostIp -eq "127.0.0.1" } |
+                Select-Object -First 1
+
+            if ($binding -and $binding.HostPort -match '^\d+$') {
+                $port = $binding.HostPort
+                break
+            }
+        }
+
+        Write-Host "Waiting for port allocation: attempt $attempt/15"
+
+        Start-Sleep -Seconds 2
     }
 
-    $port = ($binding | Select-Object -First 1).Split(":")[-1]
+    if (-not $port) {
+        throw "Docker port allocation verification timed out"
+    }
+
     $baseUrl = "http://127.0.0.1:$port"
+
+    Write-Host "Container endpoint discovered: $baseUrl"
 
     $ready = $false
 
